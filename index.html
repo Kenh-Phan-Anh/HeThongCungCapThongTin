@@ -1,0 +1,407 @@
+<!doctype html>
+
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Hệ Thống Trang Cung Cấp Thông Tin 2025</title>
+  <style>
+    /* Simple clean styles (no external lib) */
+    :root{--bg:#f7fafc;--card:#fff;--muted:#6b7280;--accent:#0ea5a4}
+    body{font-family:Inter,system-ui,Segoe UI,Roboto,'Helvetica Neue',Arial;background:var(--bg);margin:0;padding:20px}
+    .container{max-width:980px;margin:0 auto}
+    .card{background:var(--card);padding:16px;border-radius:12px;box-shadow:0 6px 18px rgba(15,23,42,0.06);}
+    h1{margin:0;font-size:20px}
+    label{display:block;margin-top:8px;font-size:13px;color:#111827}
+    input[type=text],textarea,select,input[type=password]{width:100%;padding:8px;border:1px solid #e5e7eb;border-radius:8px;margin-top:6px}
+    textarea{min-height:120px}
+    .row{display:flex;gap:12px}
+    .col{flex:1}
+    .btn{background:var(--accent);color:#fff;padding:8px 12px;border-radius:8px;border:none;cursor:pointer}
+    .btn-ghost{background:transparent;border:1px solid #e5e7eb;padding:8px 12px;border-radius:8px;cursor:pointer}
+    .muted{color:var(--muted);font-size:13px}
+    .small{font-size:13px}
+    .media-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+    .media-grid img,.media-grid video{width:100%;height:120px;object-fit:cover;border-radius:6px}
+    .post{border:1px solid #eef2f7;padding:12px;border-radius:10px;margin-top:10px;background:#fff}
+    .post .meta{font-size:12px;color:var(--muted);margin-top:6px}
+    .flex{display:flex;gap:8px;align-items:center}
+    .badge{font-size:12px;padding:4px 8px;border-radius:999px;border:1px solid #e6eef0}
+    .admin-area{margin-top:12px}
+    .hidden{display:none}
+    footer{margin-top:12px;color:var(--muted);font-size:12px}
+    .danger{background:#ef4444}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <h1>Hệ Thống Trang Cung Cấp Thông Tin 2025</h1>
+      <p class="muted">Gửi phản ánh / góp ý — Ảnh tối đa 5, video tối đa 2. Có thể chọn công khai hoặc không công khai.</p><form id="sendForm">
+    <label>Tiêu đề (tùy chọn)</label>
+    <input type="text" id="title" placeholder="Tiêu đề..." />
+
+    <label>Nội dung</label>
+    <textarea id="content" placeholder="Mô tả chi tiết..." required></textarea>
+
+    <label>Lĩnh vực</label>
+    <select id="field">
+      <option>Hạ Tầng Kỹ Thuật</option>
+      <option>An Ninh Trật Tự An Toàn Xã Hội</option>
+      <option>Hạ Tầng Giao Thông</option>
+      <option>Khác</option>
+      <option>Góp Ý</option>
+    </select>
+
+    <label class="small"><input type="checkbox" id="isPublic" checked /> Công khai (mọi người thấy)</label>
+
+    <div class="row">
+      <div class="col">
+        <label>Chọn ảnh (tối đa 5)</label>
+        <input type="file" id="images" accept="image/*" multiple />
+        <div id="imagePreview" class="media-grid"></div>
+        <div class="muted small">Lưu ý: nếu không dùng Firebase, ảnh lớn có thể không lưu vĩnh viễn do hạn chế localStorage.</div>
+      </div>
+      <div class="col">
+        <label>Chọn video (tối đa 2)</label>
+        <input type="file" id="videos" accept="video/*" multiple />
+        <div id="videoPreview" class="media-grid"></div>
+        <div class="muted small">Video lớn có thể bị giới hạn khi lưu local.</div>
+      </div>
+    </div>
+
+    <div style="margin-top:10px" class="flex">
+      <button type="submit" class="btn">Gửi Thông Tin</button>
+      <button type="button" id="resetBtn" class="btn-ghost">Làm lại</button>
+    </div>
+  </form>
+
+  <div class="admin-area">
+    <hr style="margin-top:12px" />
+    <h3>Đăng nhập Admin</h3>
+    <div class="flex">
+      <input type="password" id="adminPass" placeholder="Mật khẩu admin" />
+      <button id="adminLogin" class="btn-ghost">Đăng nhập</button>
+      <div class="muted small">(Mật khẩu: <strong></strong>)</div>
+    </div>
+    <div id="adminPanel" class="hidden card" style="margin-top:10px">
+      <div class="flex" style="justify-content:space-between;align-items:center">
+        <div><strong>Admin Dashboard</strong><div class="muted small">Bạn đang ở chế độ admin</div></div>
+        <div><button id="adminLogout" class="btn-ghost">Đăng xuất</button></div>
+      </div>
+
+      <div style="margin-top:10px">
+        <label>Tìm kiếm / Lọc</label>
+        <div class="flex">
+          <input id="filterText" type="text" placeholder="Tìm theo nội dung/tiêu đề..." />
+          <select id="filterField"><option value="">-- Tất cả lĩnh vực --</option><option>Hạ Tầng Kỹ Thuật</option><option>An Ninh Trật Tự An Toàn Xã Hội</option><option>Hạ Tầng Giao Thông</option><option>Khác</option><option>Góp Ý</option></select>
+          <select id="filterStatus"><option value="">-- Tất cả trạng thái --</option><option>Mới</option><option>Đang xử lý</option><option>Đã xử lý</option><option>Hoàn thành</option></select>
+          <button id="applyFilter" class="btn-ghost">Áp dụng</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+
+<div style="margin-top:14px">
+  <div class="card">
+    <h3>Danh sách phản ánh</h3>
+    <div id="postsWrap"></div>
+  </div>
+</div>
+
+<footer> • Hệ Thống Trang Cung Cấp Thông Tin 2025</footer>
+
+  </div><script>
+// ----------------- CONFIG -----------------
+const ADMIN_PASSWORD = '261209';
+const MAX_IMAGES = 5;
+const MAX_VIDEOS = 2;
+const LOCAL_KEY = 'hs_thongtin_2025_posts_html';
+
+// Optional Firebase configuration: if you want shared storage across users, paste config object here
+// Example:
+// const FIREBASE_CONFIG = { apiKey: '...', authDomain: '...', databaseURL:'...', projectId:'...', storageBucket:'...', messagingSenderId:'...', appId:'...'};
+const FIREBASE_CONFIG = null; // <-- set to config object to enable Firebase (see README)
+let USE_FIREBASE = false;
+let firebaseApp=null, database=null, storage=null;
+
+// If FIREBASE_CONFIG provided, try to init (we dynamically load firebase scripts)
+async function initFirebaseIfAvailable(){
+  if(!FIREBASE_CONFIG) return;
+  try{
+    await loadScript('https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js');
+    await loadScript('https://www.gstatic.com/firebasejs/9.22.2/firebase-database-compat.js');
+    await loadScript('https://www.gstatic.com/firebasejs/9.22.2/firebase-storage-compat.js');
+    firebaseApp = firebase.initializeApp(FIREBASE_CONFIG);
+    database = firebase.database();
+    storage = firebase.storage();
+    USE_FIREBASE = true;
+    console.log('Firebase initialized');
+  }catch(e){console.warn('Firebase init failed',e);}
+}
+function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
+
+// ----------------- Utilities -----------------
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
+function readFileAsDataURL(file){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(file)})}
+
+// ----------------- App State -----------------
+let posts = []; // in-memory list
+let isAdmin = false;
+
+// ----------------- DOM -----------------
+const sendForm = document.getElementById('sendForm');
+const imagesInput = document.getElementById('images');
+const videosInput = document.getElementById('videos');
+const imagePreview = document.getElementById('imagePreview');
+const videoPreview = document.getElementById('videoPreview');
+const postsWrap = document.getElementById('postsWrap');
+const adminLoginBtn = document.getElementById('adminLogin');
+const adminPassInput = document.getElementById('adminPass');
+const adminPanel = document.getElementById('adminPanel');
+const adminLogout = document.getElementById('adminLogout');
+const resetBtn = document.getElementById('resetBtn');
+const filterText = document.getElementById('filterText');
+const filterField = document.getElementById('filterField');
+const filterStatus = document.getElementById('filterStatus');
+const applyFilter = document.getElementById('applyFilter');
+
+// ----------------- Initialization -----------------
+(async function init(){
+  await initFirebaseIfAvailable();
+  loadFromStorage();
+  renderPosts();
+})();
+
+// ----------------- Media previews -----------------
+imagesInput.addEventListener('change', async function(){
+  imagePreview.innerHTML='';
+  const files = Array.from(this.files).slice(0,MAX_IMAGES);
+  for(let f of files){
+    const url = URL.createObjectURL(f);
+    const img = document.createElement('img'); img.src=url; imagePreview.appendChild(img);
+  }
+});
+videosInput.addEventListener('change', function(){
+  videoPreview.innerHTML='';
+  const files = Array.from(this.files).slice(0,MAX_VIDEOS);
+  for(let f of files){
+    const v = document.createElement('video'); v.src=URL.createObjectURL(f); v.controls=true; videoPreview.appendChild(v);
+  }
+});
+
+// ----------------- Form submit -----------------
+sendForm.addEventListener('submit', async function(e){
+  e.preventDefault();
+  const title = document.getElementById('title').value.trim();
+  const content = document.getElementById('content').value.trim();
+  const field = document.getElementById('field').value;
+  const isPublic = document.getElementById('isPublic').checked;
+  if(!content){alert('Vui lòng nhập nội dung');return}
+
+  const id = uid();
+  const post = { id, title, content, field, isPublic, createdAt: new Date().toISOString(), status:'Mới', images:[], videos:[], replies:[] };
+
+  // handle files: if firebase enabled, upload to storage; else convert to base64 (warning size)
+  const imageFiles = Array.from(imagesInput.files).slice(0,MAX_IMAGES);
+  const videoFiles = Array.from(videosInput.files).slice(0,MAX_VIDEOS);
+
+  if(USE_FIREBASE){
+    // upload images then videos, minimal progress handling
+    for(let f of imageFiles){
+      try{
+        const path = `posts/${id}/images/${Date.now()}_${f.name}`;
+        const snap = await storage.ref(path).put(f);
+        const url = await snap.ref.getDownloadURL();
+        post.images.push({name:f.name,url,size:f.size});
+      }catch(e){console.warn('upload image failed',e)}
+    }
+    for(let f of videoFiles){
+      try{
+        const path = `posts/${id}/videos/${Date.now()}_${f.name}`;
+        const snap = await storage.ref(path).put(f);
+        const url = await snap.ref.getDownloadURL();
+        post.videos.push({name:f.name,url,size:f.size});
+      }catch(e){console.warn('upload video failed',e)}
+    }
+    // push to realtime db
+    try{await database.ref('posts/'+id).set(post);}catch(e){console.warn(e)}
+  }else{
+    // localStorage fallback: convert files to base64 (size warning)
+    for(let f of imageFiles){
+      try{
+        const data = await readFileAsDataURL(f);
+        post.images.push({name:f.name,data,size:f.size});
+      }catch(e){console.warn(e)}
+    }
+    for(let f of videoFiles){
+      try{
+        // videos can be very large; try to store small ones; otherwise store object URL (not persistent)
+        if(f.size < 2_000_000){ // < ~2MB
+          const data = await readFileAsDataURL(f);
+          post.videos.push({name:f.name,data,size:f.size});
+        }else{
+          // store as non-persistent object URL to allow preview in current session
+          const url = URL.createObjectURL(f);
+          post.videos.push({name:f.name,url,size:f.size, ephemeral:true});
+        }
+      }catch(e){console.warn(e)}
+    }
+    // save locally
+    posts.unshift(post);
+    saveToStorage();
+  }
+
+  // if firebase used, reload posts from db; else render
+  if(USE_FIREBASE){
+    fetchFromFirebaseAndRender();
+  }else{
+    renderPosts();
+  }
+
+  // clear form
+  sendForm.reset(); imagePreview.innerHTML=''; videoPreview.innerHTML='';
+  alert('Gửi thông tin thành công!');
+});
+
+resetBtn.addEventListener('click', ()=>{sendForm.reset(); imagePreview.innerHTML=''; videoPreview.innerHTML='';});
+
+// ----------------- Storage -----------------
+function saveToStorage(){
+  try{localStorage.setItem(LOCAL_KEY, JSON.stringify(posts));}catch(e){alert('Không thể lưu vào localStorage — dữ liệu quá lớn. Hãy bật Firebase để lưu file lớn hoặc giảm kích thước file.');}
+}
+function loadFromStorage(){
+  if(USE_FIREBASE){fetchFromFirebaseAndRender();return}
+  const raw = localStorage.getItem(LOCAL_KEY);
+  try{posts = raw ? JSON.parse(raw) : []; }catch(e){posts=[]}
+}
+
+// ----------------- Firebase fetch -----------------
+async function fetchFromFirebaseAndRender(){
+  if(!USE_FIREBASE) return;
+  const snap = await database.ref('posts').get();
+  const val = snap.val() || {};
+  posts = Object.keys(val).map(k=>val[k]).sort((a,b)=> new Date(b.createdAt)-new Date(a.createdAt));
+  renderPosts();
+}
+
+// ----------------- Render -----------------
+function renderPosts(){
+  postsWrap.innerHTML='';
+  const visible = posts.filter(p=> p.isPublic || isAdmin);
+  if(visible.length===0){postsWrap.innerHTML='<div class="muted">Chưa có phản ánh</div>';return}
+  for(let p of visible){
+    const el = document.createElement('div'); el.className='post';
+    const title = document.createElement('div'); title.innerHTML=`<strong>${p.title||'(Không tiêu đề)'}</strong>`;
+    const meta = document.createElement('div'); meta.className='meta'; meta.textContent = `${new Date(p.createdAt).toLocaleString()} • ${p.field} • Trạng thái: ${p.status||'Mới'} • Công khai: ${p.isPublic? 'Có':'Không'}`;
+    const content = document.createElement('div'); content.style.marginTop='8px'; content.textContent = p.content;
+    el.appendChild(title); el.appendChild(meta); el.appendChild(content);
+
+    // images
+    if(p.images && p.images.length>0){
+      const mg = document.createElement('div'); mg.className='media-grid';
+      for(let img of p.images){
+        const i = document.createElement('img');
+        if(img.url) i.src = img.url; else if(img.data) i.src = img.data; else i.alt=img.name;
+        mg.appendChild(i);
+      }
+      el.appendChild(mg);
+    }
+    // videos
+    if(p.videos && p.videos.length>0){
+      const mg = document.createElement('div'); mg.className='media-grid';
+      for(let v of p.videos){
+        const vid = document.createElement('video'); vid.controls=true; vid.style.height='120px';
+        if(v.url) vid.src=v.url; else if(v.data) vid.src=v.data; else if(v.ephemeral) vid.src=v.url;
+        mg.appendChild(vid);
+      }
+      el.appendChild(mg);
+    }
+
+    // replies
+    if(p.replies && p.replies.length>0){
+      const rwrap = document.createElement('div'); rwrap.style.marginTop='8px';
+      rwrap.innerHTML = '<div class="small" style="font-weight:600">Phản hồi:</div>';
+      for(let r of p.replies){
+        const rbox = document.createElement('div'); rbox.style.border='1px solid #eef2f7'; rbox.style.padding='8px'; rbox.style.borderRadius='8px'; rbox.style.marginTop='6px';
+        rbox.innerHTML = `<div class="meta">${new Date(r.createdAt).toLocaleString()}</div><div style="margin-top:6px">${r.content}</div>`;
+        rwrap.appendChild(rbox);
+      }
+      el.appendChild(rwrap);
+    }
+
+    // admin controls
+    if(isAdmin){
+      const adminControls = document.createElement('div'); adminControls.className='flex'; adminControls.style.marginTop='8px';
+      const btnToggle = document.createElement('button'); btnToggle.className='btn-ghost'; btnToggle.textContent = p.isPublic? 'Đặt Không công khai':'Đặt Công khai';
+      btnToggle.onclick = ()=>{togglePublic(p.id, p.isPublic)};
+      const btnDelete = document.createElement('button'); btnDelete.className='btn-ghost'; btnDelete.textContent='Xóa'; btnDelete.onclick=()=>{if(confirm('Xác nhận xóa?')) deletePost(p.id)};
+      const statusSel = document.createElement('select'); statusSel.innerHTML = '<option>Mới</option><option>Đang xử lý</option><option>Đã xử lý</option><option>Hoàn thành</option>'; statusSel.value = p.status||'Mới'; statusSel.onchange = ()=>changeStatus(p.id,statusSel.value);
+      adminControls.appendChild(btnToggle); adminControls.appendChild(btnDelete); adminControls.appendChild(statusSel);
+      // reply form
+      const replyBtn = document.createElement('button'); replyBtn.className='btn-ghost'; replyBtn.textContent='Gửi phản hồi';
+      replyBtn.onclick = ()=>openReplyBox(p.id);
+      adminControls.appendChild(replyBtn);
+      el.appendChild(adminControls);
+    }
+
+    postsWrap.appendChild(el);
+  }
+}
+
+// ----------------- Admin actions -----------------
+adminLoginBtn.addEventListener('click', function(){
+  const v = adminPassInput.value.trim(); if(v===ADMIN_PASSWORD){isAdmin=true; adminPanel.classList.remove('hidden'); adminPassInput.value=''; renderPosts(); alert('Đăng nhập admin thành công');} else alert('Mật khẩu sai');
+});
+adminLogout.addEventListener('click', ()=>{isAdmin=false; adminPanel.classList.add('hidden'); renderPosts();});
+
+function togglePublic(id,current){
+  const idx = posts.findIndex(p=>p.id===id); if(idx===-1) return;
+  posts[idx].isPublic = !current; persistOrUpdate(posts[idx]); renderPosts();
+}
+function deletePost(id){
+  posts = posts.filter(p=>p.id!==id); persistAll(); renderPosts();
+}
+function changeStatus(id,newStatus){
+  const idx = posts.findIndex(p=>p.id===id); if(idx===-1) return; posts[idx].status = newStatus; persistOrUpdate(posts[idx]); renderPosts();
+}
+
+function openReplyBox(postId){
+  const replyText = prompt('Nội dung phản hồi:');
+  if(replyText===null) return;
+  const post = posts.find(p=>p.id===postId);
+  if(!post) return;
+  const r = { id: uid(), content: replyText, createdAt: new Date().toISOString(), images:[], videos:[] };
+  // NOTE: this demo only accepts text reply for simplicity; to add files we'd show an upload UI
+  post.replies = post.replies || []; post.replies.push(r); persistOrUpdate(post); alert('Đã gửi phản hồi'); renderPosts();
+}
+
+// ----------------- Persist helpers -----------------
+function persistOrUpdate(post){
+  if(USE_FIREBASE){ database.ref('posts/'+post.id).set(post); } else { const idx = posts.findIndex(p=>p.id===post.id); if(idx===-1) posts.unshift(post); saveToStorage(); }
+}
+function persistAll(){ if(USE_FIREBASE){ posts.forEach(p=>database.ref('posts/'+p.id).set(p)); } else saveToStorage(); }
+
+// ----------------- Filters -----------------
+applyFilter.addEventListener('click', ()=>{
+  const text = filterText.value.toLowerCase(); const fld = filterField.value; const st = filterStatus.value;
+  const filtered = posts.filter(p=> (p.isPublic || isAdmin) && ( !fld || p.field===fld) && ( !st || p.status===st) && ( !text || (p.title||'').toLowerCase().includes(text) || p.content.toLowerCase().includes(text) ));
+  // render filtered list temporarily
+  postsWrap.innerHTML='';
+  if(filtered.length===0){postsWrap.innerHTML='<div class="muted">Không tìm thấy kết quả</div>'; return}
+  for(let p of filtered){
+    const el = document.createElement('div'); el.className='post'; el.innerHTML = `<strong>${p.title||'(Không tiêu đề)'}</strong><div class='meta'>${new Date(p.createdAt).toLocaleString()} • ${p.field}</div><div style='margin-top:8px'>${p.content}</div>`;
+    postsWrap.appendChild(el);
+  }
+});
+
+// ----------------- Initial demo data (if empty) -----------------
+if(posts.length===0){
+  // try to load sample from storage (done in loadFromStorage)
+}
+
+</script></body>
+</html>
